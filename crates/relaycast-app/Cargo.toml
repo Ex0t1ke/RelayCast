@@ -1,0 +1,26 @@
+[package]
+name = "relaycast-app"
+version = "2.0.0"
+edition = "2021"
+description = "RelayCast Windows Desktop App with UAC Administrator Input Engine"
+license = "MIT"
+
+[[bin]]
+name = "RelayCast"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+relaycast-core = { path = "../relaycast-core" }
+tao = "0.31"
+wry = "0.48"
+webview2-com = "0.34"
+windows = { version = "0.58", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Dwm",
+  "Win32_System_WinRT",
+] }
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
+[build-dependencies]
+winres = "0.1"

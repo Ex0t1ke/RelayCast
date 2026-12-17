@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <title>RelayCast — Fast P2P Remote Desktop</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <!-- Compact Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./favicon.svg" alt="" class="brand-logo" width="28" height="28" />
+        <div class="brand-text">
+          <span class="brand-name">RelayCast</span>
+          <span class="brand-ver">P2P</span>
+        </div>
+        <span class="status-chip status-chip--muted" id="admin-badge" title="Статус прав Windows SendInput">
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L2.5 3.8v4.1c0 3.3 2.3 5.8 5.5 6.6 3.2-.8 5.5-3.3 5.5-6.6V3.8L8 1.5z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          <span id="admin-badge-text">Проверка…</span>
+        </span>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="Режим работы">
+        <button
+          id="tab-connect"
+          class="mode-tab is-active"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-connect"
+          data-tab="connect"
+        >
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11v7h-11zM5.5 13.5h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M7 6.5L10 8 7 9.5z" fill="currentColor"/></svg>
+          <span>Подключиться</span>
+        </button>
+        <button
+          id="tab-host"
+          class="mode-tab"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-host"
+          data-tab="host"
+        >
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="currentColor"/><path d="M4.2 4.2a5.4 5.4 0 000 7.6M11.8 4.2a5.4 5.4 0 010 7.6M2.2 2.2a8.2 8.2 0 000 11.6M13.8 2.2a8.2 8.2 0 010 11.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <span>Раздать экран</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="status-chip status-chip--muted" id="net-status-pill" title="Состояние сети и UPnP">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="net-status-text">Сеть…</span>
+        </span>
+        <span class="status-chip status-chip--idle" id="conn-pill">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="conn-pill-text">Готов</span>
+        </span>
+        <button id="btn-toggle-sidebar" class="icon-btn" type="button" title="Скрыть/показать боковую панель (Alt+Shift+C)" aria-expanded="true" aria-controls="sidebar">
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><line x1="6.2" y1="2.5" x2="6.2" y2="13.5" stroke="currentColor" stroke-width="1.4"/></svg>
+        </button>
+        <button id="btn-open-help" class="icon-btn" type="button" title="Справка и решение проблем">
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.2 6.2a1.8 1.8 0 013.4.7c0 1.1-1.6 1.4-1.6 2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="11.7" r=".8" fill="currentColor"/></svg>
+        </button>
+        <button id="btn-open-settings" class="icon-btn" type="button" title="Настройки видео и управления">
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace -->
+    <main class="workspace">
+      <aside class="sidebar" id="sidebar" aria-label="Панель подключения и настроек">
+        <!-- Quick Identity Strip -->
+        <section class="card card--compact identity-strip">
+          <label class="inline-field">
+            <span class="field-caption">Ваше имя</span>
+            <input id="display-name" class="input input--sm" type="text" maxlength="24" placeholder="Игрок" autocomplete="nickname" />
+          </label>
+        </section>
+
+        <!-- PANEL 1: GUEST / CONNECT -->
+        <section id="panel-connect" class="rail-panel" role="tabpanel" aria-labelledby="tab-connect">
+          <div class="card hero-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Подключиться к другу</h2>
+                <p class="card-sub">Без серверов и VPN — напрямую P2P по коду или IP</p>
+              </div>
+            </div>
+
+            <div class="smart-input-wrap">
+              <div class="smart-input-meta">
+                <label for="connect-target" class="field-label">Код комнаты или IP:Порт</label>
+                <span id="target-badge" class="detect-badge">Auto</span>
+              </div>
+              <div class="input-with-action">
+                <input
+                  id="connect-target"
+                  class="input input--mono input--lg"
+                  type="text"
+                  spellcheck="false"
+                  autocomplete="off"
+                  placeholder="K7M9-XP42 или 95.24.10.5:38420"
+                />
+                <button id="btn-paste-target" class="btn-ghost-sm" type="button" title="Вставить из буфера">Вставить</button>
+              </div>
+              <p id="target-hint" class="helper-text">Поддерживает код (XXXX-XXXX), IPv4:Порт, IP-код и ws://</p>
+            </div>
+
+            <label class="field-stack">
+              <span class="field-label">Пароль / PIN <span class="muted">(если задан другом)</span></span>
+              <input id="guest-passcode" class="input" type="password" maxlength="32" placeholder="Необязательно" autocomplete="off" />
+            </label>
+
+            <div class="cta-row">
+              <button id="btn-connect-target" class="btn btn-primary btn-block" type="button">
+                <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5L12.5 8 5 12.5V3.5z" fill="currentColor"/></svg>
+                <span>Подключиться</span>
+              </button>
+              <button id="btn-guest-disconnect" class="btn btn-danger btn-block hidden" type="button">Отключиться</button>
+            </div>
+
+            <p id="guest-browser-note" class="notice-banner hidden">
+              Открыто через браузер — сигналинг идёт напрямую через хост.
+            </p>
+          </div>
+
+          <!-- Recent Peers -->
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title card-title--sm">Недавние друзья</h3>
+              <button id="btn-clear-recent" class="text-btn hidden" type="button">Очистить</button>
+            </div>
+            <div id="recent-peers-list" class="recent-list">
+              <p class="empty-inline">Здесь появятся ваши недавние подключения для входа в 1 клик.</p>
+            </div>
+          </div>
+
+          <!-- Legacy Offline Token Fallback -->
+          <details class="card disclosure-card" id="legacy-guest-details">
+            <summary class="disclosure-summary">
+              <span>Офлайн-код (RC2) — если заблокированы релеи и порты</span>
+              <svg class="ico chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </summary>
+            <div class="disclosure-body">
+              <label class="field-stack">
+                <span class="field-label">1. Вставьте оффер друга (RC2…)</span>
+                <textarea id="manual-offer-in" class="textarea" rows="2" placeholder="RC2..."></textarea>
+              </label>
+              <button id="btn-manual-accept-offer" class="btn btn-secondary btn-block" type="button">Создать ответный RC2</button>
+              <label class="field-stack">
+                <span class="field-label">2. Передайте этот ответ другу</span>
+                <div class="input-with-action">
+                  <textarea id="manual-answer-out" class="textarea" rows="2" readonly placeholder="Ответ появится здесь"></textarea>
+                  <button id="btn-copy-manual-answer" class="btn-ghost-sm" type="button">Копия</button>
+                </div>
+              </label>
+            </div>
+          </details>
+        </section>
+
+        <!-- PANEL 2: HOST / SHARE SCREEN -->
+        <section id="panel-host" class="rail-panel hidden" role="tabpanel" aria-labelledby="tab-host">
+          <div class="card hero-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Раздать свой экран</h2>
+                <p class="card-sub">Друг зайдёт по короткому коду или прямому IP</p>
+              </div>
+            </div>
+
+            <div class="preset-group" role="group" aria-label="Профиль качества">
+              <button class="preset-pill is-selected" type="button" data-preset="gaming">
+                <strong>Игры</strong>
+                <span>60 FPS · 25 Мбит/с</span>
+              </button>
+              <button class="preset-pill" type="button" data-preset="ultra">
+                <strong>Макс. 120</strong>
+                <span>120 FPS · 45 Мбит/с</span>
+              </button>
+              <button class="preset-pill" type="button" data-preset="text">
+                <strong>Рабочий</strong>
+                <span>30 FPS · Чётко</span>
+              </button>
+            </div>
+
+            <div class="two-col">
+              <label class="field-stack">
+                <span class="field-label">Пароль <span class="muted">(опц.)</span></span>
+                <input id="host-passcode" class="input" type="password" maxlength="24" placeholder="Без пароля" autocomplete="off" />
+              </label>
+              <label class="field-stack">
+                <span class="field-label">Свой код <span class="muted">(опц.)</span></span>
+                <input id="host-custom-code" class="input input--mono" type="text" maxlength="16" placeholder="Авто XXXX-XXXX" autocomplete="off" />
+              </label>
+            </div>
+
+            <label class="toggle-row">
+              <input id="opt-audio" type="checkbox" checked />
+              <span>Передавать системный звук</span>
+            </label>
+
+            <div class="cta-row">
+              <button id="btn-host-toggle" class="btn btn-primary btn-block" type="button">
+                <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.2" y="3" width="11.6" height="8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 13.5h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                <span id="btn-host-toggle-label">Выбрать экран и начать</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Host Share Card -->
+          <div id="host-share-card" class="card share-card hidden">
+            <div class="share-section">
+              <div class="share-header">
+                <span class="share-label">Код комнаты (везде · без портов)</span>
+                <span id="host-relay-badge" class="detect-badge detect-badge--ok">E2E AES-256</span>
+              </div>
+              <div class="code-display-row">
+                <output id="host-room-code" class="big-code">----</output>
+                <button id="btn-copy-room-code" class="btn btn-secondary btn-sm" type="button">Копировать</button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="share-section">
+              <div class="share-header">
+                <span class="share-label">Прямой IP (0 посредников)</span>
+                <span id="host-upnp-badge" class="detect-badge">Проверяю…</span>
+              </div>
+              <div class="code-display-row">
+                <code id="host-ip-code" class="mono-pill">IP-…</code>
+                <button id="btn-copy-ip-code" class="btn-ghost-sm" type="button">Копия</button>
+              </div>
+              <div class="direct-rows">
+                <div class="direct-row">
+                  <span class="muted">Внешний:</span>
+                  <code id="host-wan-addr" class="mono-link">—</code>
+                  <button id="btn-copy-wan-addr" class="text-btn" type="button">Копия</button>
+                </div>
+                <div class="direct-row">
+                  <span class="muted">LAN:</span>
+                  <code id="host-lan-addr" class="mono-link">—</code>
+                  <button id="btn-copy-lan-addr" class="text-btn" type="button">Копия</button>
+                </div>
+                <div class="direct-row">
+                  <span class="muted">Direct PIN:</span>
+                  <code id="host-direct-pin" class="mono-link">----</code>
+                  <button id="btn-reprobe-net" class="text-btn" type="button">Обновить IP</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="share-section">
+              <div class="share-header">
+                <span class="share-label">Подключённые друзья (<span id="host-peer-count">0</span>)</span>
+                <label class="mini-switch">
+                  <input id="opt-allow-input" type="checkbox" checked />
+                  <span>Ввод</span>
+                </label>
+              </div>
+              <div id="host-peers-list" class="host-peers-list">
+                <p class="empty-inline">Отправьте код или IP другу — он появится здесь.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Legacy Offline Token Fallback (Host) -->
+          <details class="card disclosure-card" id="legacy-host-details">
+            <summary class="disclosure-summary">
+              <span>Офлайн-код (RC2) — без релеев и без портов</span>
+              <svg class="ico chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </summary>
+            <div class="disclosure-body">
+              <button id="btn-manual-create-offer" class="btn btn-secondary btn-block" type="button">Создать RC2 оффер</button>
+              <label class="field-stack">
+                <span class="field-label">1. Передайте оффер другу</span>
+                <div class="input-with-action">
+                  <textarea id="manual-offer-out" class="textarea" rows="2" readonly placeholder="RC2 оффер…"></textarea>
+                  <button id="btn-copy-manual-offer" class="btn-ghost-sm" type="button">Копия</button>
+                </div>
+              </label>
+              <label class="field-stack">
+                <span class="field-label">2. Вставьте ответ друга</span>
+                <textarea id="manual-answer-in" class="textarea" rows="2" placeholder="RC2 ответ…"></textarea>
+              </label>
+              <button id="btn-manual-finish" class="btn btn-primary btn-block" type="button">Завершить P2P соединение</button>
+            </div>
+          </details>
+        </section>
+
+        <!-- Compact Chat -->
+        <section class="card chat-card" id="chat-card">
+          <div class="card-head">
+            <h3 class="card-title card-title--sm">Чат сессии</h3>
+            <span class="muted small" id="chat-hint">P2P DataChannel</span>
+          </div>
+          <div id="chat-log" class="chat-log" aria-live="polite"></div>
+          <div class="chat-compose">
+            <input id="chat-input" class="input input--sm" type="text" maxlength="500" placeholder="Сообщение другу…" />
+            <button id="btn-chat-send" class="btn btn-secondary btn-sm" type="button">Отправить</button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Streaming Stage -->
+      <section class="stage-panel" id="stage-panel" aria-label="Экран трансляции">
+        <div class="video-stage" id="video-stage">
+          <video id="remote-video" autoplay playsinline></video>
+          <div id="laser-dot" class="laser-dot hidden" aria-hidden="true"></div>
+
+          <!-- Idle Welcome State -->
+          <div class="stage-empty" id="stage-empty">
+            <div class="empty-hero">
+              <div class="empty-mark">
+                <img src="./favicon.svg" alt="" width="56" height="56" />
+              </div>
+              <h1 class="empty-title">Быстрый P2P доступ к ПК</h1>
+              <p class="empty-desc">
+                Видео, звук, мышь и клавиатура передаются напрямую между вами и другом без платных серверов и VPN.
+              </p>
+              <div class="feature-grid">
+                <div class="feature-tile">
+                  <span class="feature-tag">Способ 1</span>
+                  <strong>Код XXXX-XXXX</strong>
+                  <span>Работает за любым роутером и NAT благодаря E2E-шифрованным релеям, видео — напрямую P2P.</span>
+                </div>
+                <div class="feature-tile">
+                  <span class="feature-tag">Способ 2</span>
+                  <strong>Прямой IP + UPnP</strong>
+                  <span>Прямое соединение по IP:38420 или IP-коду без посредников в LAN и через UPnP.</span>
+                </div>
+              </div>
+              <div class="empty-actions">
+                <button id="btn-hero-connect" class="btn btn-primary" type="button">Подключиться по коду / IP</button>
+                <button id="btn-hero-host" class="btn btn-secondary" type="button">Раздать свой экран</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Local Host Telemetry State (avoids hall-of-mirrors by default) -->
+          <div class="host-stage-overlay hidden" id="host-stage-overlay">
+            <div class="host-stage-card">
+              <span class="live-pill">LIVE · РАЗДАЧА ЭКРАНА</span>
+              <h2 id="stage-host-code-heading" class="stage-code-heading">----</h2>
+              <p id="stage-host-sub" class="muted">Друзья подключаются по коду комнаты или прямому IP</p>
+              <div class="host-stage-stats" id="host-stage-stats">Ожидание подключения…</div>
+              <div class="host-stage-actions">
+                <button id="btn-stage-copy-code" class="btn btn-primary" type="button">Скопировать код</button>
+                <button id="btn-toggle-host-preview" class="btn btn-secondary" type="button">Показать превью</button>
+                <button id="btn-stage-stop-host" class="btn btn-danger" type="button">Остановить</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Stream HUD -->
+          <div class="stage-hud hidden" id="stage-hud">
+            <div class="hud-left">
+              <span class="hud-dot" id="hud-dot" aria-hidden="true"></span>
+              <span id="hud-peer-name" class="hud-peer">Сессия</span>
+              <span id="hud-stats" class="hud-stats">0 мс · 0 FPS · P2P</span>
+            </div>
+            <div class="hud-actions">
+              <button id="btn-toggle-control" class="btn btn-primary btn-sm" type="button" title="Захватить мышь и клавиатуру (Выход: Esc или Ctrl+Shift+M)">
+                Управление ПК
+              </button>
+              <button id="btn-macro-menu" class="btn btn-secondary btn-sm" type="button" popovertarget="macro-menu">
+                Действия ▾
+              </button>
+              <button id="btn-fullscreen" class="icon-btn icon-btn--hud" type="button" title="Полный экран">
+                <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <button id="btn-hud-hangup" class="btn btn-danger btn-sm" type="button">Отключить</button>
+            </div>
+          </div>
+
+          <!-- Popover Macro Menu (anchored smoothly to #btn-macro-menu) -->
+          <div id="macro-menu" class="macro-menu" popover="auto">
+            <button class="macro-item" type="button" data-macro="alttab">Alt + Tab <kbd>Окна</kbd></button>
+            <button class="macro-item" type="button" data-macro="taskmgr">Ctrl + Shift + Esc <kbd>Диспетчер</kbd></button>
+            <button class="macro-item" type="button" data-macro="win">Win <kbd>Пуск</kbd></button>
+            <button class="macro-item" type="button" data-macro="winr">Win + R <kbd>Выполнить</kbd></button>
+            <button class="macro-item" type="button" data-macro="wind">Win + D <kbd>Раб. стол</kbd></button>
+            <div class="macro-sep" role="separator"></div>
+            <button class="macro-item" type="button" data-macro="clipboard">Отправить буфер обмена</button>
+            <button class="macro-item" type="button" data-macro="release">Отпустить все клавиши</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Notification Stack -->
+    <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+  </div>
+
+  <!-- Settings Dialog -->
+  <dialog id="settings-dialog" class="dialog" closedby="any" aria-labelledby="settings-title">
+    <div class="dialog-head">
+      <h2 id="settings-title">Настройки RelayCast</h2>
+      <button class="icon-btn" type="button" data-close-dialog="settings-dialog" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="dialog-body">
+      <div class="settings-grid">
+        <label class="field-stack">
+          <span class="field-label">Видеокодек</span>
+          <select id="set-codec" class="select">
+            <option value="AUTO">Авто (H.264 / AV1 / VP9)</option>
+            <option value="H264">H.264 (Мин. задержка · GPU)</option>
+            <option value="AV1">AV1 (Чётче при низком канале)</option>
+            <option value="VP9">VP9 (Высокая чёткость)</option>
+            <option value="VP8">VP8 (Совместимость)</option>
+          </select>
+        </label>
+
+        <label class="field-stack">
+          <span class="field-label">Тема интерфейса</span>
+          <select id="set-theme" class="select">
+            <option value="dark">Тёмная</option>
+            <option value="light">Светлая</option>
+            <option value="system">Как в Windows</option>
+          </select>
+        </label>
+
+        <label class="field-stack">
+          <span class="field-label">Макс. битрейт: <strong id="set-bitrate-val">25 Мбит/с</strong></span>
+          <input id="set-bitrate" type="range" min="4" max="50" step="1" value="25" />
+        </label>
+
+        <label class="field-stack">
+          <span class="field-label">Частота кадров (FPS)</span>
+          <select id="set-fps" class="select">
+            <option value="30">30 FPS</option>
+            <option value="60" selected>60 FPS</option>
+            <option value="120">120 FPS</option>
+          </select>
+        </label>
+
+        <label class="field-stack">
+          <span class="field-label">Режим мыши</span>
+          <select id="set-mouse-mode" class="select">
+            <option value="absolute">Абсолютная (Рабочий стол)</option>
+            <option value="relative">Захват курсора (Игры / 3D)</option>
+          </select>
+        </label>
+
+        <label class="field-stack">
+          <span class="field-label">Чувствительность (FPS): <strong id="set-sens-val">1.0x</strong></span>
+          <input id="set-sens" type="range" min="0.2" max="3.0" step="0.1" value="1.0" />
+        </label>
+      </div>
+
+      <label class="toggle-row">
+        <input id="set-virtualdesk" type="checkbox" checked />
+        <span>Мультимониторный режим Windows (VirtualDesk)</span>
+      </label>
+
+      <details class="disclosure-card">
+        <summary class="disclosure-summary">
+          <span>Дополнительно: свой TURN / свои MQTT-релеи (опционально)</span>
+          <svg class="ico chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="disclosure-body">
+          <p class="helper-text">По умолчанию не нужно — видео идёт P2P, а коды комнат шифруются E2E AES-256.</p>
+          <label class="field-stack">
+            <span class="field-label">TURN URL (при двойном жёстком NAT)</span>
+            <input id="set-turn-url" class="input" type="text" placeholder="turn:host:3478" />
+          </label>
+          <div class="two-col">
+            <label class="field-stack">
+              <span class="field-label">TURN Логин</span>
+              <input id="set-turn-user" class="input" type="text" />
+            </label>
+            <label class="field-stack">
+              <span class="field-label">TURN Пароль</span>
+              <input id="set-turn-pass" class="input" type="password" />
+            </label>
+          </div>
+          <label class="field-stack">
+            <span class="field-label">Свой WebSocket-сигналинг (для браузерного режима)</span>
+            <input id="set-custom-ws" class="input" type="text" placeholder="ws://192.168.1.10:38420/ws" />
+          </label>
+        </div>
+      </details>
+    </div>
+    <div class="dialog-foot">
+      <button id="btn-save-settings" class="btn btn-primary" type="button">Сохранить</button>
+    </div>
+  </dialog>
+
+  <!-- Help Dialog -->
+  <dialog id="help-dialog" class="dialog" closedby="any" aria-labelledby="help-title">
+    <div class="dialog-head">
+      <h2 id="help-title">Как работает RelayCast</h2>
+      <button class="icon-btn" type="button" data-close-dialog="help-dialog" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="dialog-body help-body">
+      <div class="help-block">
+        <h3>1. Подключение по короткому коду (как в Parsec)</h3>
+        <p>Нажмите <strong>«Выбрать экран и начать»</strong>. Вы получите короткий код вида <code>K7M9-XP42</code>. Он зашифрован ключом AES-256 и передаётся через бесплатные публичные релеи только на момент знакомства устройств. Весь экран, звук, мышь и клавиатура идут <strong>напрямую P2P</strong> между вами и другом.</p>
+      </div>
+      <div class="help-block">
+        <h3>2. Прямой IP и UPnP (0 посредников)</h3>
+        <p>Приложение само открывает правило Windows Firewall и пробует пробросить порт <code>38420</code> через UPnP на роутере. Если UPnP активен (или вы в одной сети / VPN), друг может ввести ваш <code>IP:38420</code> или <code>IP-XXXXX-XXXXX-XXXXX</code> — трафик не касается даже релеев.</p>
+      </div>
+      <div class="help-block">
+        <h3>3. Права администратора UAC</h3>
+        <p><code>RelayCast.exe</code> запускается сразу с правами администратора Windows, поэтому управление мышью и клавиатурой работает даже в окнах Диспетчера задач, установщиков UAC и играх без отдельного агента.</p>
+      </div>
+      <div class="help-block">
+        <h3>4. Горячие клавиши</h3>
+        <ul>
+          <li><code>Esc</code> или <code>Ctrl + Shift + M</code> — освободить захваченный курсор</li>
+          <li><code>Alt + Shift + C</code> — скрыть или открыть боковую панель (режим кинотеатра)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn btn-primary" type="button" data-close-dialog="help-dialog">Понятно</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
