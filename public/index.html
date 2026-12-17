@@ -403,7 +403,7 @@
   <!-- Settings Dialog -->
   <dialog id="settings-dialog" class="dialog" closedby="any" aria-labelledby="settings-title">
     <div class="dialog-head">
-      <h2 id="settings-title">Настройки RelayCast</h2>
+      <h1 id="settings-title">Настройки RelayCast</h1>
       <button class="icon-btn" type="button" data-close-dialog="settings-dialog" aria-label="Закрыть">✕</button>
     </div>
     <div class="dialog-body">
@@ -497,24 +497,24 @@
   <!-- Help Dialog -->
   <dialog id="help-dialog" class="dialog" closedby="any" aria-labelledby="help-title">
     <div class="dialog-head">
-      <h2 id="help-title">Как работает RelayCast</h2>
+      <h1 id="help-title">Как работает RelayCast</h1>
       <button class="icon-btn" type="button" data-close-dialog="help-dialog" aria-label="Закрыть">✕</button>
     </div>
     <div class="dialog-body help-body">
       <div class="help-block">
-        <h3>1. Подключение по короткому коду (как в Parsec)</h3>
+        <h2>1. Подключение по короткому коду (как в Parsec)</h2>
         <p>Нажмите <strong>«Выбрать экран и начать»</strong>. Вы получите короткий код вида <code>K7M9-XP42</code>. Он зашифрован ключом AES-256 и передаётся через бесплатные публичные релеи только на момент знакомства устройств. Весь экран, звук, мышь и клавиатура идут <strong>напрямую P2P</strong> между вами и другом.</p>
       </div>
       <div class="help-block">
-        <h3>2. Прямой IP и UPnP (0 посредников)</h3>
+        <h2>2. Прямой IP и UPnP (0 посредников)</h2>
         <p>Приложение само открывает правило Windows Firewall и пробует пробросить порт <code>38420</code> через UPnP на роутере. Если UPnP активен (или вы в одной сети / VPN), друг может ввести ваш <code>IP:38420</code> или <code>IP-XXXXX-XXXXX-XXXXX</code> — трафик не касается даже релеев.</p>
       </div>
       <div class="help-block">
-        <h3>3. Права администратора UAC</h3>
+        <h2>3. Права администратора UAC</h2>
         <p><code>RelayCast.exe</code> запускается сразу с правами администратора Windows, поэтому управление мышью и клавиатурой работает даже в окнах Диспетчера задач, установщиков UAC и играх без отдельного агента.</p>
       </div>
       <div class="help-block">
-        <h3>4. Горячие клавиши</h3>
+        <h2>4. Горячие клавиши</h2>
         <ul>
           <li><code>Esc</code> или <code>Ctrl + Shift + M</code> — освободить захваченный курсор</li>
           <li><code>Alt + Shift + C</code> — скрыть или открыть боковую панель (режим кинотеатра)</li>
